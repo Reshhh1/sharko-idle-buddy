@@ -1,0 +1,4 @@
+# Added by apply_type.py (line endings)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

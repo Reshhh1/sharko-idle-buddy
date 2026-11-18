@@ -9,6 +9,12 @@
   -PrintFile prints that file after building the map. Used by the SessionStart hook: whatever a
   SessionStart hook prints is added to Claude's context, so every new session (also after /clear)
   starts knowing the project state without you typing anything.
+
+  Two special cases, so the numbers show the project's own code:
+  - tools/map.ps1 and tools/quiet.ps1 are the kit's tools (the same in every project): listed, not counted.
+  - .html/.htm files with inline <script> blocks: those lines count as code, their top-level
+    functions/classes/consts are listed, and a file over -MaxLines gets the !! flag (single-file web tools
+    keep all their logic there).
 #>
 param(
   [string]$Out = "docs/MAP.md",
@@ -60,6 +66,43 @@ function Get-Rule([string]$ext) {
   return $null
 }
 
+# The kit's own tools: listed but not counted (they would make a small project look big).
+$kitTools = @('tools/map.ps1', 'tools/quiet.ps1')
+
+# Inline JavaScript in .html: a top-level function, class or const/let/var (groups 2-4 hold the name).
+$jsTopRule = '^(\s*)(?:export\s+)?(?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|class\s+([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*))'
+
+function Get-InlineScript([string[]]$lines) {
+  # The lines inside <script> blocks that have no src= (code written in the page itself), in order.
+  $code = New-Object System.Collections.ArrayList
+  $inside = $false
+  foreach ($ln in $lines) {
+    if (-not $inside) {
+      if ($ln -match '<script\b(?![^>]*\bsrc\s*=)[^>]*>' -and $ln -notmatch '</script>') { $inside = $true }
+      continue
+    }
+    if ($ln -match '</script>') { $inside = $false; continue }
+    [void]$code.Add($ln)
+  }
+  return ,$code
+}
+
+function Get-JsTopSymbols($code) {
+  # Names declared at the block's own indent (the shallowest one), so nested helpers don't flood the list.
+  $indents = @($code | Where-Object { $_.Trim() } | ForEach-Object { ($_ -replace '^(\s*).*$', '$1').Length })
+  if ($indents.Count -eq 0) { return @() }
+  $base = ($indents | Measure-Object -Minimum).Minimum
+  $found = New-Object System.Collections.ArrayList
+  foreach ($ln in $code) {
+    $m = [regex]::Match($ln, $jsTopRule)
+    if ($m.Success -and $m.Groups[1].Value.Length -eq $base) {
+      $s = @($m.Groups[2].Value, $m.Groups[3].Value, $m.Groups[4].Value) | Where-Object { $_ } | Select-Object -First 1
+      if ($s -and -not $found.Contains($s)) { [void]$found.Add($s) }
+    }
+  }
+  return ,$found
+}
+
 # ---------- 3. scan ----------
 $groups = [ordered]@{}
 $stats = @{ files = 0; code = 0; codeLines = 0; big = 0 }
@@ -76,6 +119,11 @@ foreach ($rel in $files) {
   if ($name.Contains(".")) { $ext = $name.Substring($name.LastIndexOf(".") + 1).ToLower() }
   $rule = Get-Rule $ext
   $isText = ($rule -ne $null) -or ($ext -match $textExt)
+
+  if ($kitTools -contains $rel) {
+    [void]$groups[$dir].entries.Add(('- `{0}` (kit tool, not counted)' -f $name))
+    continue
+  }
 
   if (-not $isText) {
     $key = if ($ext) { ".$ext" } else { "(no ext)" }
@@ -109,6 +157,21 @@ foreach ($rel in $files) {
       $shown = @($found | Select-Object -First $MaxSymbols)
       $syms = ": " + ($shown -join ", ")
       if ($found.Count -gt $MaxSymbols) { $syms += " +$($found.Count - $MaxSymbols) more" }
+    }
+  }
+  elseif ($ext -match '^html?$') {
+    $js = Get-InlineScript $lines
+    if ($js.Count -gt 0) {
+      $stats.code++
+      $stats.codeLines += $js.Count
+      if ($n -gt $MaxLines) { $flag = " !!"; $stats.big++ }
+      $found = Get-JsTopSymbols $js
+      $syms = " [inline JS: $($js.Count) lines]"
+      if ($found.Count -gt 0) {
+        $shown = @($found | Select-Object -First $MaxSymbols)
+        $syms += ": " + ($shown -join ", ")
+        if ($found.Count -gt $MaxSymbols) { $syms += " +$($found.Count - $MaxSymbols) more" }
+      }
     }
   }
   [void]$groups[$dir].entries.Add(('- `{0}` ({1}){2}{3}' -f $name, $n, $flag, $syms))
