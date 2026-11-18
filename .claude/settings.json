@@ -1,0 +1,30 @@
+{
+  "plansDirectory": "./docs/plans",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./.lean/**)",
+      "Read(./**/__pycache__/**)",
+      "Read(./**/*.pyc)",
+      "Read(./**/bin/**)",
+      "Read(./**/obj/**)",
+      "Read(./**/*.exe)",
+      "Read(./build/**)",
+      "Read(./dist/**)",
+      "Read(./recordings/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/map.ps1 -Quiet -PrintFile docs/STATE.md"
+          }
+        ]
+      }
+    ]
+  }
+}

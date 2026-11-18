@@ -1,0 +1,19 @@
+# Added by apply_type.py (desktop)
+.env
+.env.*
+!.env.example
+.lean/
+docs/MAP.md
+Thumbs.db
+.DS_Store
+.vscode/settings.json
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+bin/
+obj/
+
+# Added by apply_type.py (desktop)
+*.log
