@@ -1,7 +1,8 @@
 <#
   quiet.ps1 - runs a command and prints only what matters, so test/build output
   doesn't flood the context window.
-    success -> one OK line + the last 3 lines (the summary)
+    success -> one OK line + the result-count lines (tests 72 / pass 72 / fail 0, "5 passed"...),
+               or the last 3 lines when the output has no counts
     failure -> error-looking lines with their log line numbers + the tail
   The full output is always saved to .lean/last-run.log.
   The exit code of the command is passed through.
@@ -45,9 +46,16 @@ if ($total -le $PassThru) {
 }
 
 if ($code -eq 0) {
-  $tail = @($lines | Where-Object { $_.Trim() -ne "" } | Select-Object -Last 3)
+  # Summary = the result-count lines ("tests 72", "pass 72", "fail 0", "5 passed", "0 problems"...). Runners print
+  # them in different spots (node puts skipped/todo/duration after them), so look for them instead of trusting
+  # the last lines. 1st pattern: a line that is just "[symbol] keyword number" (node's info symbol arrives here as
+  # up to 3 garbled characters, so the symbol may be 1-6 of them); 2nd: "number keyword" anywhere in a line.
+  $countPattern = '(?i)^\s*(\S{1,6}\s+)?(tests?|pass(ed|es)?|fail(ed|ures?)?|errors?|warnings?|problems?)\s*:?\s*\d+\s*$|\b\d+\s+(passed|passing|failed|failing|errors?|warnings?|problems?)\b'
+  $summary = @($lines | Where-Object { $_ -match $countPattern } | Select-Object -Last 6)
+  # No counts at all (a build, a formatter): the last 3 lines, as before.
+  if ($summary.Count -eq 0) { $summary = @($lines | Where-Object { $_.Trim() -ne "" } | Select-Object -Last 3) }
   Write-Output ("[OK] exit 0, {0}s, {1} lines hidden. Summary:" -f $secs, $total)
-  $tail | ForEach-Object { Write-Output "  $_" }
+  $summary | ForEach-Object { Write-Output "  $_" }
   exit 0
 }
 

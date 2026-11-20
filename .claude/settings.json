@@ -9,7 +9,6 @@
       "Read(./.env.production)",
       "Read(./.env.test)",
       "Read(./.env.staging)",
-      "Read(./.lean/**)",
       "Read(./**/__pycache__/**)",
       "Read(./**/*.pyc)",
       "Read(./**/bin/**)",
