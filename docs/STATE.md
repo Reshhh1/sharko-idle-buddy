@@ -1,5 +1,6 @@
 # State - 2026-11-17
 ## Now
+- 2026-11-29: v1.1.0 = update check. desktop/UpdateCheck.cs asks GitHub releases/latest in the background (start + every 6 h), Sharko announces a newer tag in his bubble and shows right-click -> Update to vX... (opens the releases page, never downloads). Version lives in Program.cs AssemblyVersion. Tested live: pretend 0.9.0 -> found v1.0.0 + menu item; real 1.1.0 -> quiet. 19 tests pass. v1.1.0 exe built in dist/, NOT committed or released yet.
 - 2026-11-29: shareable build. tools/build-exe.ps1 = icon rendered from SharkoArt + Windows-built-in csc.exe -> dist/SharkoIdleBuddy.exe (entry desktop/Program.cs, crash log %TEMP%\sharko-crash.log). Repo made PUBLIC; release v1.0.0 has the exe (https://github.com/Reshhh1/sharko-idle-buddy/releases/tag/v1.0.0). Exe verified live (greeting, boop) + logged-out download HTTP 200.
 - 2026-11-18: upgraded by /project to the desktop pack (WPF stack); desktop/tests/logic.tests.ps1 green; CLAUDE.md, tools/, .claude/ rules and settings added, code untouched.
 - Goal: Sharko desktop buddy on top of the Windows taskbar. Now in a thick-ink cartoon style (ref: docs/reference/sharko-cartoon-style.png), insanely smart, feedable, pettable, throwable.
@@ -15,6 +16,8 @@
 ## Next
 - "Playtest Sharko by hand (throw a snack, all 4 foods, long idle), then tune chattiness/physics if anything feels off"
 ## Watch out
+- Test the update flow without publishing: set env SHARKO_PRETEND_VERSION=0.9.0 before starting Sharko.
+- tools/build-exe.ps1 refuses to build while SharkoIdleBuddy.exe is running (Windows locks it).
 - New release: bump the version in desktop/Program.cs, run tools/build-exe.ps1, then `gh release create vX.Y.Z dist/SharkoIdleBuddy.exe`. The exe is unsigned, so friends see a SmartScreen warning (More info -> Run anyway).
 - This is a Windows desktop app (WPF), NOT Roblox.
 - C# 5 only (Windows PowerShell 5.1 Add-Type): no $"", no =>, no ?., no nameof.

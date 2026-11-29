@@ -17,8 +17,9 @@ using System.Windows;
 [assembly: AssemblyTitle("Sharko Idle Buddy")]
 [assembly: AssemblyProduct("Sharko Idle Buddy")]
 [assembly: AssemblyDescription("A genius desktop buddy that lives on your taskbar.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+// Bump these for every release: Sharko compares this version with the newest GitHub release tag.
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Sharko
 {

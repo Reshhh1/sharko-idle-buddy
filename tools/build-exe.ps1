@@ -65,6 +65,10 @@ $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $csc = Join-Path $fw 'csc.exe'
 if (-not (Test-Path $csc)) { throw "csc.exe not found at $csc (.NET Framework 4.x is missing?)" }
 $exe = Join-Path $dist 'SharkoIdleBuddy.exe'
+# Windows locks a running .exe, so csc can't overwrite it. Say so plainly instead of a cryptic CS0016.
+if (Get-Process -Name SharkoIdleBuddy -ErrorAction SilentlyContinue) {
+    throw "SharkoIdleBuddy.exe is running. Quit it first (right-click Sharko -> Bye Sharko), then build again."
+}
 $cscArgs = @('/nologo', '/target:winexe', '/optimize+', '/platform:anycpu',
     "/out:$exe", "/win32icon:$iconPath",
     "/r:$fw\WPF\PresentationFramework.dll", "/r:$fw\WPF\PresentationCore.dll",

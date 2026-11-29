@@ -9,6 +9,12 @@ trips over nothing, and drops (mostly useless) facts and tips in a pixel-text sp
 3. Windows may say *"Windows protected your PC"* because the app isn't signed.
    Click **More info** -> **Run anyway**.
 
+## Updates
+Sharko checks GitHub when he starts (and every 6 hours). When a newer version is out he tells you in his
+speech bubble; right-click him -> **Update to vX.Y.Z...** opens the download page. Download the new .exe,
+quit the old Sharko (right-click -> **Bye Sharko**) and start the new one. (Version 1.0.0 doesn't have this
+check yet, so get 1.1.0 or newer by hand once.)
+
 ## Things you can do to him
 - **Click** him: boop.
 - **Rub** your mouse back and forth over him: petting (hearts!).

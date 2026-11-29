@@ -67,6 +67,12 @@ namespace Sharko
         FoodWindow target, eating;
         int chompsDone;
 
+        // updates: asks GitHub in the background whether a newer release exists (see UpdateCheck.cs)
+        const string GitHubRepo = "Reshhh1/sharko-idle-buddy";
+        readonly UpdateCheck updater;
+        MenuItem updateItem;
+        string announcedTag;
+
         public BuddyWindow()
         {
             WindowStyle = WindowStyle.None;
@@ -82,6 +88,7 @@ namespace Sharko
 
             view = new BuddyCanvas(pose, GroundPad);
             Content = view;
+            updater = new UpdateCheck(GitHubRepo, RunningVersion());
             ContextMenu = BuildMenu();
 
             grab = new Grabber(this, clock);
@@ -109,9 +116,31 @@ namespace Sharko
 
         // ---------------------------------------------------------------- setup helpers
 
+        // The version comes from the [assembly: AssemblyVersion] line in Program.cs (one place to bump).
+        // For testing, the SHARKO_PRETEND_VERSION environment variable (e.g. "0.9.0") overrides it,
+        // so you can see the "update available" flow without publishing a release.
+        static Version RunningVersion()
+        {
+            Version fake = UpdateCheck.ParseTag(Environment.GetEnvironmentVariable("SHARKO_PRETEND_VERSION"));
+            if (fake != null) return fake;
+            Version v = typeof(BuddyWindow).Assembly.GetName().Version;
+            return new Version(v.Major, v.Minor, Math.Max(0, v.Build));   // 3 parts, same shape as a "v1.2.0" tag
+        }
+
         ContextMenu BuildMenu()
         {
             ContextMenu menu = new ContextMenu();
+            MenuItem about = new MenuItem(); about.Header = "Sharko v" + updater.Current; about.IsEnabled = false;
+            menu.Items.Add(about);
+            // Hidden until UpdateCheck finds a newer release; opens the download page in the browser.
+            updateItem = new MenuItem(); updateItem.Visibility = Visibility.Collapsed;
+            updateItem.Click += delegate
+            {
+                try { Process.Start(updater.ReleasesPage); }
+                catch (Exception) { Say("I tried to open the download page but your browser is hiding. " + updater.ReleasesPage, false); }
+            };
+            menu.Items.Add(updateItem);
+            menu.Items.Add(new Separator());
             MenuItem feed = new MenuItem(); feed.Header = "Feed";
             AddFood(feed, "Fish", FoodKind.Fish);
             AddFood(feed, "Cookie", FoodKind.Cookie);
@@ -704,6 +733,13 @@ namespace Sharko
         // Unprompted talking: greeting, a smart fact about once a minute, and complaints when hungry.
         void Chatter(double dt)
         {
+            updater.Tick(clock.Elapsed.TotalSeconds);   // checks at start-up, then every 6 hours
+            if (updater.IsNewer && updateItem.Visibility != Visibility.Visible)
+            {
+                updateItem.Header = "Update to " + updater.LatestTag + "...";
+                updateItem.Visibility = Visibility.Visible;
+            }
+
             if (!greeted)
             {
                 greetT -= dt;
@@ -711,6 +747,15 @@ namespace Sharko
                 return;
             }
             if (bubble.IsTalking) return;
+
+            // Announce a new release once per version (the menu item stays visible after that).
+            if (updater.IsNewer && updater.LatestTag != announcedTag && (mode == Mode.Idle || mode == Mode.Walk))
+            {
+                announcedTag = updater.LatestTag;
+                Log("update " + announcedTag);
+                Say(SmartTalk.UpdateAvailable(announcedTag), true);
+                return;
+            }
 
             hungerNagT -= dt;
             if (hunger > 0.7 && hungerNagT <= 0 && (mode == Mode.Idle || mode == Mode.Walk))

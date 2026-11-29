@@ -47,7 +47,8 @@ for ($i = 0; $i -lt 60; $i++) { $lines += [Sharko.SmartTalk]::Fact($stats); $lin
 foreach ($k in [enum]::GetValues([Sharko.FoodKind])) { $lines += [Sharko.SmartTalk]::Fed($k, 0.5) }
 $lines += [Sharko.SmartTalk]::Greeting(), [Sharko.SmartTalk]::Booped(), [Sharko.SmartTalk]::PickedUp(),
           [Sharko.SmartTalk]::Dizzy(), [Sharko.SmartTalk]::Petted(2), [Sharko.SmartTalk]::Petted(9),
-          [Sharko.SmartTalk]::Hungry(), [Sharko.SmartTalk]::Woke(), [Sharko.SmartTalk]::Chase()
+          [Sharko.SmartTalk]::Hungry(), [Sharko.SmartTalk]::Woke(), [Sharko.SmartTalk]::Chase(),
+          [Sharko.SmartTalk]::UpdateAvailable('v10.20.300'), [Sharko.SmartTalk]::UpdateAvailable('v10.20.300')
 $empty = @($lines | Where-Object { [string]::IsNullOrWhiteSpace($_) })
 $long = @($lines | Where-Object { $_.Length -gt 120 })
 $nonAscii = @($lines | Where-Object { $_ -match '[^\x20-\x7E]' })
@@ -60,5 +61,16 @@ Check 'talk lines are ASCII only (pixel font safe)' ($nonAscii.Count -eq 0)
 $bag = New-Object Sharko.Bag -ArgumentList (New-Object System.Random 1), ([string[]]@('a', 'b', 'c', 'd'))
 $firstFour = @(1..4 | ForEach-Object { $bag.Next() })
 Check 'shuffle bag gives every line once per round' (($firstFour | Sort-Object -Unique).Count -eq 4)
+
+# --- UpdateCheck: release tags turn into comparable versions.
+$pt = { param($t) [Sharko.UpdateCheck]::ParseTag($t) }
+Check 'tag v1.2.0 parses to 1.2.0' ((& $pt 'v1.2.0') -eq (New-Object Version 1, 2, 0))
+Check 'tag 1.2 parses to 1.2.0' ((& $pt '1.2') -eq (New-Object Version 1, 2, 0))
+Check 'tag v2.0.1-beta parses to 2.0.1' ((& $pt 'v2.0.1-beta') -eq (New-Object Version 2, 0, 1))
+Check 'garbage / empty tags give null' (($null -eq (& $pt 'latest')) -and ($null -eq (& $pt '')) -and ($null -eq (& $pt $null)))
+Check 'v1.10.0 is newer than v1.9.0 (numbers, not text)' ((& $pt 'v1.10.0') -gt (& $pt 'v1.9.0'))
+$u = New-Object Sharko.UpdateCheck -ArgumentList 'owner/repo', (New-Object Version 1, 1, 0)
+Check 'no reply yet = no update' (-not $u.IsNewer)
+Check 'releases page is built from the repo name' ($u.ReleasesPage -eq 'https://github.com/owner/repo/releases/latest')
 
 if ($script:fails) { Write-Output "$script:fails check(s) FAILED"; exit 1 } else { Write-Output 'ALL PASSED' }

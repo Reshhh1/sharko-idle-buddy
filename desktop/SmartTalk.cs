@@ -238,6 +238,14 @@ namespace Sharko
 
         public static string Hungry() { return hungry.Next(); }
 
+        // A newer release exists on GitHub (tag like "v1.2.0").
+        public static string UpdateAvailable(string tag)
+        {
+            return rng.NextDouble() < 0.5
+                ? F("Breaking news: Sharko {0} exists. He's even smarter. Right-click me -> Update.", tag)
+                : F("I've detected a newer me ({0}). Evolution is calling. Right-click me -> Update.", tag);
+        }
+
         public static string Woke()
         {
             return rng.NextDouble() < 0.5 ? "I wasn't asleep. I was defragmenting."
