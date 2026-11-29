@@ -1,5 +1,6 @@
 # State - 2026-11-17
 ## Now
+- 2026-11-29: shareable build. tools/build-exe.ps1 = icon rendered from SharkoArt + Windows-built-in csc.exe -> dist/SharkoIdleBuddy.exe (entry desktop/Program.cs, crash log %TEMP%\sharko-crash.log). Repo made PUBLIC; release v1.0.0 has the exe (https://github.com/Reshhh1/sharko-idle-buddy/releases/tag/v1.0.0). Exe verified live (greeting, boop) + logged-out download HTTP 200.
 - 2026-11-18: upgraded by /project to the desktop pack (WPF stack); desktop/tests/logic.tests.ps1 green; CLAUDE.md, tools/, .claude/ rules and settings added, code untouched.
 - Goal: Sharko desktop buddy on top of the Windows taskbar. Now in a thick-ink cartoon style (ref: docs/reference/sharko-cartoon-style.png), insanely smart, feedable, pettable, throwable.
 - Modules in desktop/ (all *.cs compiled together by sharko.ps1):
@@ -14,6 +15,7 @@
 ## Next
 - "Playtest Sharko by hand (throw a snack, all 4 foods, long idle), then tune chattiness/physics if anything feels off"
 ## Watch out
+- New release: bump the version in desktop/Program.cs, run tools/build-exe.ps1, then `gh release create vX.Y.Z dist/SharkoIdleBuddy.exe`. The exe is unsigned, so friends see a SmartScreen warning (More info -> Run anyway).
 - This is a Windows desktop app (WPF), NOT Roblox.
 - C# 5 only (Windows PowerShell 5.1 Add-Type): no $"", no =>, no ?., no nameof.
 - Needs STA mode (-STA in run.cmd), or WPF throws on startup.
